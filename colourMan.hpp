@@ -4,53 +4,80 @@
 #include <string>
 #include <cstdint>
 #include <iostream>
+#include <thread>
+#include <chrono>
 
-bool printc(uint8_t colour,const std::string& text){
-    if(colour == 0x0f){
-        std::cout << "\x1b[37m" << text << "\x1b[0m";
-    } else if(colour == 0x0a){
-        std::cout << "\x1b[32m" << text << "\x1b[0m";
-    } else if(colour == 0x0e){
-        std::cout << "\x1b[33m" << text << "\x1b[0m";
-    } else if(colour == 0x01){
-        std::cout << "\x1b[34m" << text << "\x1b[0m";
-    } else if(colour == 0x05){
-        std::cout << "\x1b[35m" << text << "\x1b[0m";
-    } else if(colour == 0x09){
-        std::cout << "\x1b[36m" << text << "\x1b[0m";
-    } else if(colour == 0x04){
-        std::cout << "\x1b[31m" << text << "\x1b[0m";
-    } else {
-        std::cout << text;
-        return false; // ошибка, нет такого цвета
-    }
-    return true;
-
+inline void psleep(int ms){
+    std::this_thread::sleep_for(std::chrono::milliseconds(ms));
 }
-bool printcf(const std::string& colour,const std::string& text){
-    if(colour == "white"){
-        std::cout << "\x1b[37m" << text << "\x1b[0m";
-    } else if(colour == "green"){
-        std::cout << "\x1b[32m" << text << "\x1b[0m";
-    } else if(colour == "yellow"){
-        std::cout << "\x1b[33m" << text << "\x1b[0m";
-    } else if(colour == "blue"){
-        std::cout << "\x1b[34m" << text << "\x1b[0m";
-    } else if(colour == "purple"){
-        std::cout << "\x1b[35m" << text << "\x1b[0m";
-    } else if(colour == "highblue"){
-        std::cout << "\x1b[36m" << text << "\x1b[0m";
-    } else if(colour == "red"){
-        std::cout << "\x1b[31m" << text << "\x1b[0m";
-    } else {
-        std::cout << text;
-        return false; // ошибка, нет такого цвета
-    }
-    return true;
 
+inline const char* ansi_by_code(uint8_t c){
+    switch(c){
+        case 0x0f: return "\x1b[37m";
+        case 0x0a: return "\x1b[32m";
+        case 0x0e: return "\x1b[33m";
+        case 0x01: return "\x1b[34m";
+        case 0x05: return "\x1b[35m";
+        case 0x09: return "\x1b[36m";
+        case 0x04: return "\x1b[31m";
+        default:   return "";
+    }
 }
-void pclear(){
+
+inline const char* ansi_by_name(const std::string& n){
+    if(n == "white")    return "\x1b[37m";
+    if(n == "green")    return "\x1b[32m";
+    if(n == "yellow")   return "\x1b[33m";
+    if(n == "blue")     return "\x1b[34m";
+    if(n == "purple")   return "\x1b[35m";
+    if(n == "highblue") return "\x1b[36m";
+    if(n == "red")      return "\x1b[31m";
+    return "";
+}
+inline void typewrite(const std::string& text, int delay_ms = 30){
+    if(delay_ms <= 0){ std::cout << text << std::flush; return; }
+    for(char c : text){ std::cout << c << std::flush; psleep(delay_ms); }
+}
+
+inline void typewritec(uint8_t colour, const std::string& text, int delay_ms = 30){
+    std::cout << ansi_by_code(colour);
+    typewrite(text, delay_ms);
+    std::cout << "\x1b[0m" << std::flush;
+}
+
+inline void typewritecf(const std::string& colour, const std::string& text, int delay_ms = 30){
+    std::cout << ansi_by_name(colour);
+    typewrite(text, delay_ms);
+    std::cout << "\x1b[0m" << std::flush;
+}
+
+inline bool printc(uint8_t colour, const std::string& text){
+    const char* code = ansi_by_code(colour);
+    if(code[0] == '\0'){
+        std::cout << text;
+        return false;
+    }
+    std::cout << code << text << "\x1b[0m";
+    return true;
+}
+
+inline bool printcf(const std::string& colour, const std::string& text){
+    const char* code = ansi_by_name(colour);
+    if(code[0] == '\0'){
+        std::cout << text;
+        return false;
+    }
+    std::cout << code << text << "\x1b[0m";
+    return true;
+}
+
+inline void pclear(){
     std::cout << "\x1b[2J\x1b[H";
 }
-
+inline std::string input(const std::string& textInput){
+    printcf("white",textInput + " > ");
+    std::string textInned;
+    std::cin >> textInned;
+    return textInned;
+}
 #endif
